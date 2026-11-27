@@ -102,6 +102,34 @@
     </div>
   </div>
 
+
+  <!-- Sync / Import Modal -->
+  <div id="sync-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-semibold text-slate-900">同步 4 小时邮件与待办更新</h3>
+        <button id="close-sync-modal" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+      <div class="mt-4 space-y-3">
+        <p class="text-xs text-slate-500">粘贴每 4 小时汇总输出的 JSON，或选择导出的备份文件，将增量合并新邮件与待办（保留现有西语进度与已勾选状态）。</p>
+        <textarea id="sync-json-input" rows="5" placeholder='{"emails": [...], "todos": [...]}' class="w-full rounded-xl border border-slate-200 p-3 text-xs font-mono focus:border-indigo-500 focus:outline-none"></textarea>
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50">
+            <i data-lucide="upload" class="h-3.5 w-3.5"></i>
+            <span>选择 JSON 文件</span>
+            <input id="sync-file-input" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+          <div class="flex gap-2">
+            <button id="cancel-sync-modal" type="button" class="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50">取消</button>
+            <button id="apply-sync-json" type="button" class="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-medium text-white hover:bg-indigo-700">合并更新</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Header -->
   <header class="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
     <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
@@ -124,6 +152,10 @@
       </nav>
 
       <div class="flex items-center gap-2">
+        <button id="btn-sync-modal" type="button" title="导入或同步邮件更新" class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-700">
+          <i data-lucide="refresh-cw" class="h-3.5 w-3.5"></i>
+          <span>同步更新</span>
+        </button>
         <button id="btn-export-json" type="button" title="导出备份数据" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50">
           <i data-lucide="download" class="h-3.5 w-3.5"></i>
           <span class="hidden sm:inline">备份</span>
@@ -381,7 +413,7 @@
   </nav>
 
   <script>
-    const STORAGE_KEY = 'personal_workbench_v5';
+    const STORAGE_KEY = 'personal_workbench_v6';
 
     const DEFAULT_EMAILS = [
       {
@@ -1044,6 +1076,83 @@
       renderKPIs();
       closeGoalModal();
       showToast('西班牙语学习目标已更新');
+    });
+
+    const syncModal = document.getElementById('sync-modal');
+    function closeSyncModal() {
+      syncModal.classList.add('hidden');
+      syncModal.classList.remove('flex');
+    }
+    document.getElementById('btn-sync-modal').addEventListener('click', () => {
+      syncModal.classList.remove('hidden');
+      syncModal.classList.add('flex');
+    });
+    document.getElementById('close-sync-modal').addEventListener('click', closeSyncModal);
+    document.getElementById('cancel-sync-modal').addEventListener('click', closeSyncModal);
+
+    function mergeIncomingPayload(payload) {
+      if (!payload || typeof payload !== 'object') return false;
+      let addedEmails = 0;
+      let addedTodos = 0;
+      if (Array.isArray(payload.emails)) {
+        const existingIds = new Set(state.emails.map(e => e.id));
+        payload.emails.slice().reverse().forEach(item => {
+          if (item && item.id && !existingIds.has(item.id)) {
+            state.emails.unshift(item);
+            existingIds.add(item.id);
+            addedEmails++;
+          }
+        });
+      }
+      if (Array.isArray(payload.todos)) {
+        const existingTodoIds = new Set(state.todos.map(t => t.id));
+        payload.todos.slice().reverse().forEach(item => {
+          if (item && item.id && !existingTodoIds.has(item.id)) {
+            state.todos.unshift(item);
+            existingTodoIds.add(item.id);
+            addedTodos++;
+          }
+        });
+      }
+      if (payload.spanish && typeof payload.spanish === 'object') {
+        state.spanish = { ...state.spanish, ...payload.spanish };
+      }
+      saveState();
+      renderAll();
+      closeSyncModal();
+      document.getElementById('sync-json-input').value = '';
+      showToast(`已同步 ${addedEmails} 封新邮件、${addedTodos} 项新待办`);
+      return true;
+    }
+
+    document.getElementById('apply-sync-json').addEventListener('click', () => {
+      const raw = document.getElementById('sync-json-input').value.trim();
+      if (!raw) {
+        showToast('请先粘贴更新 JSON');
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        mergeIncomingPayload(parsed);
+      } catch (err) {
+        showToast('JSON 格式有误，请检查后重试');
+      }
+    });
+
+    document.getElementById('sync-file-input').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(String(ev.target.result || ''));
+          mergeIncomingPayload(parsed);
+        } catch (err) {
+          showToast('文件不是有效的 JSON 格式');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
     });
 
     document.getElementById('btn-export-json').addEventListener('click', () => {
