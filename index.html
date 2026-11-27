@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="个人工作台" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230f172a'/%3E%3Crect x='26' y='26' width='32' height='32' rx='8' fill='%23ffffff'/%3E%3Crect x='70' y='26' width='32' height='32' rx='8' fill='%236366f1'/%3E%3Crect x='26' y='70' width='32' height='32' rx='8' fill='%2310b981'/%3E%3Crect x='70' y='70' width='32' height='32' rx='8' fill='%23f59e0b'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230f172a'/%3E%3Crect x='26' y='26' width='32' height='32' rx='8' fill='%23ffffff'/%3E%3Crect x='70' y='26' width='32' height='32' rx='8' fill='%236366f1'/%3E%3Crect x='26' y='70' width='32' height='32' rx='8' fill='%2310b981'/%3E%3Crect x='70' y='70' width='32' height='32' rx='8' fill='%23f59e0b'/%3E%3C/svg%3E" />
+  <link rel="manifest" href='data:application/manifest+json,{"name":"个人效率工作台","short_name":"个人工作台","start_url":".","display":"standalone","background_color":"#f8fafc","theme_color":"#0f172a"}' />
+  <title>个人工作台 · 邮件、代办与西班牙语学习</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .card-shadow {
+      box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.04);
+    }
+    .tab-active {
+      background-color: #0f172a;
+      color: #ffffff;
+    }
+    .perspective-1000 {
+      perspective: 1000px;
+    }
+    .flip-inner {
+      transition: transform 0.45s cubic-bezier(0.4, 0.2, 0.2, 1);
+      transform-style: preserve-3d;
+    }
+    .flip-inner.flipped {
+      transform: rotateY(180deg);
+    }
+    .flip-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .flip-back {
+      transform: rotateY(180deg);
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-200">
+    <div class="flex items-center gap-2.5 rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-lg">
+      <i data-lucide="check-circle-2" class="h-4 w-4 text-emerald-400"></i>
+      <span id="toast-msg">操作已完成</span>
+    </div>
+  </div>
+
+  <!-- Goal Settings Modal -->
+  <div id="goal-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-semibold text-slate-900">设置西班牙语学习目标</h3>
+        <button id="close-goal-modal" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+      <form id="goal-form" class="mt-4 space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">目标等级 (CEFR)</label>
+          <select id="input-goal-level" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-amber-500 focus:outline-none">
+            <option value="A1 入门">A1 入门 (日常基础交流)</option>
+            <option value="A2 基础">A2 基础 (旅游与生活对话)</option>
+            <option value="B1 进阶">B1 进阶 (独立工作与阅读)</option>
+            <option value="B2 流利">B2 流利 (商务与深度讨论)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">每日学习目标 (分钟)</label>
+          <input id="input-goal-minutes" type="number" min="5" max="240" step="5" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-amber-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">阶段里程碑 / 考试日期</label>
+          <input id="input-goal-milestone" type="text" placeholder="例如：2027年3月完成 A2 对话" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-amber-500 focus:outline-none" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="cancel-goal-modal" type="button" class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">取消</button>
+          <button type="submit" class="rounded-xl bg-amber-600 px-4 py-2 text-sm font-medium text-white hover:bg-amber-700">保存目标</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white">
+          <i data-lucide="layout-dashboard" class="h-5 w-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-bold tracking-tight text-slate-900 sm:text-lg">个人效率工作台</h1>
+          <p id="header-date" class="text-xs text-slate-500">2026年11月27日 星期五 · 香港</p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="hidden sm:flex flex-wrap items-center gap-1.5 rounded-xl bg-slate-100 p-1">
+        <button data-tab="overview" type="button" class="nav-tab tab-active rounded-lg px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm">总览</button>
+        <button data-tab="emails" type="button" class="nav-tab rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors sm:text-sm">邮件分诊</button>
+        <button data-tab="todos" type="button" class="nav-tab rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors sm:text-sm">代办事务</button>
+        <button data-tab="spanish" type="button" class="nav-tab rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors sm:text-sm">西班牙语</button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-export-json" type="button" title="导出备份数据" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50">
+          <i data-lucide="download" class="h-3.5 w-3.5"></i>
+          <span class="hidden sm:inline">备份</span>
+        </button>
+        <button id="btn-reset-demo" type="button" title="恢复初始工作区数据" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50">
+          <i data-lucide="rotate-ccw" class="h-3.5 w-3.5"></i>
+          <span class="hidden sm:inline">重置数据</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-4 py-5 pb-24 sm:py-6 sm:pb-6 sm:px-6 space-y-5 sm:space-y-6">
+    <!-- KPI Strip -->
+    <section class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <!-- KPI 1: Emails -->
+      <div class="rounded-2xl border border-slate-200/80 bg-white p-4 card-shadow">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-500">待处理邮件</span>
+          <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+            <i data-lucide="mail" class="h-4 w-4"></i>
+          </span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpi-email-pending" class="text-2xl font-bold text-slate-900">0</span>
+          <span id="kpi-email-total" class="text-xs text-slate-500">/ 0 封收件箱</span>
+        </div>
+        <div class="mt-2 text-xs text-indigo-600 font-medium" id="kpi-email-highlight">优先关注：安全提醒与明日课程</div>
+      </div>
+
+      <!-- KPI 2: To-Dos -->
+      <div class="rounded-2xl border border-slate-200/80 bg-white p-4 card-shadow">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-500">代办事务进度</span>
+          <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+            <i data-lucide="check-square" class="h-4 w-4"></i>
+          </span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpi-todo-done" class="text-2xl font-bold text-slate-900">0</span>
+          <span id="kpi-todo-total" class="text-xs text-slate-500">/ 0 项已完成</span>
+        </div>
+        <div class="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+          <div id="kpi-todo-bar" class="h-full rounded-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- KPI 3: Spanish -->
+      <div class="rounded-2xl border border-slate-200/80 bg-white p-4 card-shadow">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-500">西班牙语今日目标</span>
+          <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
+            <i data-lucide="flame" class="h-4 w-4"></i>
+          </span>
+        </div>
+        <div class="mt-2 flex items-baseline justify-between">
+          <div class="flex items-baseline gap-1.5">
+            <span id="kpi-spanish-mins" class="text-2xl font-bold text-slate-900">0</span>
+            <span id="kpi-spanish-target" class="text-xs text-slate-500">/ 30 分钟</span>
+          </div>
+          <span id="kpi-spanish-streak" class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">连续 5 天</span>
+        </div>
+        <div class="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+          <div id="kpi-spanish-bar" class="h-full rounded-full bg-amber-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Workbench Grid -->
+    <section id="workbench-grid" class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- Column 1: Email Triage -->
+      <div id="panel-emails" class="lg:col-span-4 rounded-2xl border border-slate-200/80 bg-white p-5 card-shadow flex flex-col">
+        <div class="flex items-center justify-between gap-2 pb-4 border-b border-slate-100">
+          <div class="flex items-center gap-2">
+            <i data-lucide="inbox" class="h-4 w-4 text-indigo-600"></i>
+            <h2 class="text-base font-semibold text-slate-900">邮件分诊台</h2>
+          </div>
+          <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">Gmail 同步摘要</span>
+        </div>
+
+        <!-- Email Filter & Search -->
+        <div class="mt-3 space-y-2.5">
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div class="relative">
+              <i data-lucide="search" class="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400"></i>
+              <input id="email-search" type="text" placeholder="搜索发件人或主题..." class="w-full rounded-xl border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-3 text-xs focus:border-indigo-500 focus:bg-white focus:outline-none" />
+            </div>
+            <select id="email-account-filter" class="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-2.5 py-2 text-xs text-slate-700 focus:border-indigo-500 focus:bg-white focus:outline-none">
+              <option value="all">全部已接入邮箱 (4)</option>
+              <option value="abingc29@gmail.com">abingc29@gmail.com</option>
+              <option value="alex@cmhk.hk">alex@cmhk.hk (移出收件箱)</option>
+              <option value="alex.hkbu@gmail.com">alex.hkbu@gmail.com</option>
+              <option value="alex_soochow@hotmail.com">alex_soochow@hotmail.com</option>
+            </select>
+          </div>
+          <div class="flex flex-wrap gap-1.5" id="email-filters">
+            <button data-filter="all" type="button" class="email-filter-btn rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-medium text-white">全部</button>
+            <button data-filter="action" type="button" class="email-filter-btn rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-200">需处理</button>
+            <button data-filter="security" type="button" class="email-filter-btn rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-200">安全/账号</button>
+            <button data-filter="billing" type="button" class="email-filter-btn rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-200">服务/账单</button>
+            <button data-filter="promo" type="button" class="email-filter-btn rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-200">推广</button>
+          </div>
+        </div>
+
+        <!-- Email List -->
+        <div id="email-list" class="mt-4 space-y-2.5 overflow-y-auto max-h-[540px] pr-1"></div>
+      </div>
+
+      <!-- Column 2: To-Do Manager -->
+      <div id="panel-todos" class="lg:col-span-4 rounded-2xl border border-slate-200/80 bg-white p-5 card-shadow flex flex-col">
+        <div class="flex items-center justify-between gap-2 pb-4 border-b border-slate-100">
+          <div class="flex items-center gap-2">
+            <i data-lucide="list-todo" class="h-4 w-4 text-emerald-600"></i>
+            <h2 class="text-base font-semibold text-slate-900">代办事务管理</h2>
+          </div>
+          <div class="flex items-center gap-1" id="todo-status-filters">
+            <button data-status="all" type="button" class="todo-status-btn rounded-lg bg-slate-900 px-2 py-1 text-xs font-medium text-white">全部</button>
+            <button data-status="open" type="button" class="todo-status-btn rounded-lg bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-200">未完成</button>
+            <button data-status="done" type="button" class="todo-status-btn rounded-lg bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-200">已完成</button>
+          </div>
+        </div>
+
+        <!-- Add Todo Form -->
+        <form id="todo-form" class="mt-3 space-y-2 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3">
+          <input id="todo-title" type="text" required placeholder="添加新的代办事项..." class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs focus:border-emerald-500 focus:outline-none" />
+          <div class="grid grid-cols-3 gap-2">
+            <select id="todo-category" class="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs focus:border-emerald-500 focus:outline-none">
+              <option value="邮件跟进">邮件跟进</option>
+              <option value="西语学习">西语学习</option>
+              <option value="工作">工作</option>
+              <option value="生活">生活</option>
+            </select>
+            <select id="todo-priority" class="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs focus:border-emerald-500 focus:outline-none">
+              <option value="high">高优先级</option>
+              <option value="medium" selected>中优先级</option>
+              <option value="low">低优先级</option>
+            </select>
+            <button type="submit" class="inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700">
+              <i data-lucide="plus" class="h-3.5 w-3.5"></i>
+              添加
+            </button>
+          </div>
+        </form>
+
+        <!-- Todo List -->
+        <div id="todo-list" class="mt-4 space-y-2 overflow-y-auto max-h-[470px] pr-1"></div>
+      </div>
+
+      <!-- Column 3: Spanish Learning Goal Studio -->
+      <div id="panel-spanish" class="lg:col-span-4 rounded-2xl border border-slate-200/80 bg-white p-5 card-shadow flex flex-col space-y-4">
+        <div class="flex items-center justify-between gap-2 pb-4 border-b border-slate-100">
+          <div class="flex items-center gap-2">
+            <span class="text-base">🇪🇸</span>
+            <div>
+              <h2 class="text-base font-semibold text-slate-900">西班牙语学习目标</h2>
+              <p id="spanish-goal-subtitle" class="text-xs text-slate-500">目标：A2 基础 · 每日 30 分钟</p>
+            </div>
+          </div>
+          <button id="open-goal-modal" type="button" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50">
+            <i data-lucide="sliders-horizontal" class="h-3.5 w-3.5"></i>
+            调整目标
+          </button>
+        </div>
+
+        <!-- Study Timer -->
+        <div class="rounded-xl bg-gradient-to-br from-amber-50 to-orange-50/70 border border-amber-200/60 p-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-xs font-medium text-amber-800">专注学习计时器</span>
+              <div id="timer-display" class="mt-1 text-3xl font-bold tracking-tight text-slate-900 tabular-nums">15:00</div>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <div class="flex gap-1.5">
+                <button id="timer-toggle" type="button" class="inline-flex items-center gap-1 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-amber-700">
+                  <i data-lucide="play" class="h-3.5 w-3.5"></i>
+                  <span>开始</span>
+                </button>
+                <button id="timer-reset" type="button" class="rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-xs font-medium text-amber-800 hover:bg-amber-100/50">重置</button>
+              </div>
+              <button id="timer-log-quick" type="button" class="rounded-lg bg-white/80 border border-amber-200/80 px-2.5 py-1 text-[11px] font-medium text-amber-900 hover:bg-white">+10 分钟已学记录</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Daily Spanish Checklist -->
+        <div>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">今日学习模块</h3>
+          <div id="spanish-checklist" class="space-y-1.5"></div>
+        </div>
+
+        <!-- Interactive Spanish Flashcard -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">高频句型闪卡 (点击翻转)</h3>
+            <div class="flex items-center gap-1">
+              <button id="card-speak" type="button" title="朗读西语发音" class="rounded-lg border border-slate-200 p-1 text-slate-600 hover:bg-slate-50">
+                <i data-lucide="volume-2" class="h-3.5 w-3.5"></i>
+              </button>
+              <button id="card-prev" type="button" class="rounded-lg border border-slate-200 p-1 text-slate-600 hover:bg-slate-50">
+                <i data-lucide="chevron-left" class="h-3.5 w-3.5"></i>
+              </button>
+              <span id="card-counter" class="text-xs text-slate-500 px-1">1/6</span>
+              <button id="card-next" type="button" class="rounded-lg border border-slate-200 p-1 text-slate-600 hover:bg-slate-50">
+                <i data-lucide="chevron-right" class="h-3.5 w-3.5"></i>
+              </button>
+            </div>
+          </div>
+          <div id="flashcard-container" class="perspective-1000 cursor-pointer select-none">
+            <div id="flashcard-inner" class="flip-inner relative h-32 w-full">
+              <!-- Front -->
+              <div class="flip-face absolute inset-0 flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-slate-50 p-4 text-center">
+                <span id="card-tag" class="mb-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">日常问候</span>
+                <p id="card-es" class="text-lg font-bold text-slate-900">¿Cómo estás hoy?</p>
+                <p id="card-pron" class="mt-1 text-xs text-slate-500">[KO-mo es-TAS oy]</p>
+              </div>
+              <!-- Back -->
+              <div class="flip-face flip-back absolute inset-0 flex flex-col items-center justify-center rounded-xl border border-amber-200 bg-amber-50 p-4 text-center">
+                <p id="card-zh" class="text-base font-bold text-slate-900">你今天怎么样？</p>
+                <p id="card-ex" class="mt-1.5 text-xs text-slate-600">例句：¡Hola! ¿Cómo estás hoy? — Muy bien, gracias.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Weekly Chart -->
+        <div>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">本周学习时长 (分钟)</h3>
+          <div class="relative h-40 w-full">
+            <canvas id="spanish-chart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="sm:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-md px-2 py-1.5 flex items-center justify-around">
+    <button data-tab="overview" type="button" class="nav-tab flex flex-col items-center gap-0.5 rounded-lg px-3 py-1 text-[11px] font-medium">
+      <i data-lucide="layout-grid" class="h-4 w-4"></i>
+      <span>总览</span>
+    </button>
+    <button data-tab="emails" type="button" class="nav-tab flex flex-col items-center gap-0.5 rounded-lg px-3 py-1 text-[11px] font-medium text-slate-600">
+      <i data-lucide="mail" class="h-4 w-4"></i>
+      <span>邮件</span>
+    </button>
+    <button data-tab="todos" type="button" class="nav-tab flex flex-col items-center gap-0.5 rounded-lg px-3 py-1 text-[11px] font-medium text-slate-600">
+      <i data-lucide="check-square" class="h-4 w-4"></i>
+      <span>代办</span>
+    </button>
+    <button data-tab="spanish" type="button" class="nav-tab flex flex-col items-center gap-0.5 rounded-lg px-3 py-1 text-[11px] font-medium text-slate-600">
+      <i data-lucide="flame" class="h-4 w-4"></i>
+      <span>西语</span>
+    </button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'personal_workbench_v5';
+
+    const DEFAULT_EMAILS = [
+      {
+        id: '1a21af664a6d6157',
+        account: 'alex@cmhk.hk',
+        sender: 'Graciaxie (via info@cmhk.hk)',
+        email: 'graciaxie@gmail.com',
+        subject: 'PI 2443 FR-10220~10225/2026 入AF-A',
+        snippet: '每周需要付 2-3 柜预付，下周开始（已同步至 Google Calendar 11月30日 09:30）。',
+        date: '11月27日 11:04 HKT',
+        category: 'action',
+        unread: true,
+        done: false,
+        url: 'https://mail.google.com/mail/?authuser=abingc29@gmail.com#all/thread-f:1882978973087785303'
+      },
+      {
+        id: '1a21be2dfd1a49f7',
+        account: 'abingc29@gmail.com',
+        sender: 'CMHK 中国移动香港',
+        email: 'billreminder_noreply@hk.chinamobile.com',
+        subject: 'CMHK Payment Reminder ($96.00)',
+        snippet: '号码 69546844 本期账单 $96.00（已同步至 Google Calendar 今日 17:00）。',
+        date: '11月27日 15:23 HKT',
+        category: 'billing',
+        unread: true,
+        done: false,
+        url: 'https://mail.google.com/mail/?authuser=abingc29@gmail.com#all/thread-f:1882995223946742263'
+      },
+      {
+        id: '1a21b9f4a6dd71fd',
+        account: 'alex@cmhk.hk',
+        sender: 'alex@cmhk.hk (转发验证)',
+        email: 'alex@cmhk.hk',
+        subject: '腾讯企业邮箱自动转发验证邮件',
+        snippet: '已移出主收件箱并归档至 alex@cmhk.hk 标签；请点击邮件内「接受该转发请求」完成启用。',
+        date: '11月27日 14:09 HKT',
+        category: 'action',
+        unread: true,
+        done: false,
+        url: 'https://mail.google.com/mail/?authuser=abingc29@gmail.com#all/thread-f:1882990579640267261'
+      },
+      {
+        id: '1a21b4d04370a468',
+        account: 'alex@cmhk.hk',
+        sender: 'alex@cmhk.hk',
+        email: 'alex@cmhk.hk',
+        subject: 'testing (DNS 认证测试)',
+        snippet: 'SPF/DKIM/DMARC 配置已生效，测试邮件成功送达 abingc29@gmail.com。',
+        date: '11月27日 12:39 HKT',
+        category: 'action',
+        unread: false,
+        done: true,
+        url: 'https://mail.google.com/mail/?authuser=abingc29@gmail.com#all/thread-f:1882984925795230824'
+      },
+      {
+        id: '1a21a0942c3fa37e',
+        account: 'abingc29@gmail.com',
+        sender: 'Octopus 八达通',
+        email: 'PhoenixService@octopus.com.hk',
+        subject: 'OCHS Settlement Report for 香江茶酒會館 (2026-11-26)',
+        snippet: '香江茶酒會館 2026-11-26 结算报告，建议核对商户入账明细。',
+        date: '11月27日 06:45 HKT',
+        category: 'billing',
+        unread: true,
+        done: false,
+        url: 'https://mail.google.com/mail/?authuser=abingc29@gmail.com#all/thread-f:1882962677475550078'
+      },
+      {
+        id: '1a2171635c280e09',
+        account: 'abingc29@gmail.com',
+        sender: 'Cosmo',
+        email: 'no-reply14@cosmoai.com',
+        subject: 'Elementary School English Language Arts class (今晚)',
+        snippet: '课程提醒：今天 11月27日(周五) 11:00 AM GMT (香港时间 19:00) 上课。',
+        date: '11月26日 17:00 HKT',
+        category: 'action',
+        unread: true,
+        done: false,
+        url: 'https://mail.google.com/mail/?authuser=abingc29@gmail.com#all/thread-f:1882910790779407881'
+      },
+      {
+        id: '1a215d8ff392a723',
+        account: 'abingc29@gmail.com',
+        sender: 'Google 安全中心',
+        email: 'no-reply@accounts.google.com',
+        subject: 'Security alert: Phone number added for 2-Step Verification',
+        snippet: '两步验证已添加新的手机号。如非本人操作请立即检查账号安全。',
+        date: '11月26日 11:14 HKT',
+        category: 'security',
+        unread: true,
+        done: false,
+        url: 'https://mail.google.com/mail/?authuser=abingc29@gmail.com#all/thread-f:1882888992065759011'
+      },
+      {
+        id: '1a21676e99c7eded',
+        account: 'abingc29@gmail.com',
+        sender: 'PhotonPay',
+        email: 'noreply@service.photonpay.com',
+        subject: 'Update Notification for PhotonPay Platform Agreement',
+        snippet: '平台协议合规更新通知，建议查阅最新条款变化。',
+        date: '11月26日 14:06 HKT',
+        category: 'action',
+        unread: false,
+        done: false,
+        url: 'https://mail.google.com/mail/?authuser=abingc29@gmail.com#all/thread-f:1882899843941658093'
+      },
+      {
+        id: '1a21b342da0ab615',
+        account: 'abingc29@gmail.com',
+        sender: 'Booking / Lyca / Alibaba Cloud / Etihad',
+        email: 'email.campaign@sg.booking.com',
+        subject: 'Black Friday & 活动推广邮件合集 (4 封)',
+        snippet: '今日收到的黑五促销与云活动推广邮件，已自动归类为推广。',
+        date: '11月27日',
+        category: 'promo',
+        unread: true,
+        done: false,
+        url: 'https://mail.google.com/mail/?authuser=abingc29@gmail.com#all/thread-f:1882983218924926485'
+      }
+    ];
+
+    const DEFAULT_TODOS = [
+      { id: 't_pi', title: '安排 PI 2443 预付款（每周 2-3 柜，11月30日起）', category: '工作', priority: 'high', done: false },
+      { id: 't_cmhk', title: '缴纳 CMHK 账单 $96.00（号码 69546844）', category: '生活', priority: 'medium', done: false },
+      { id: 't0', title: '点击接受 alex@cmhk.hk 自动转发验证邮件', category: '邮件跟进', priority: 'high', done: false },
+      { id: 't2', title: '准备今晚 Cosmo 课程 (11月27日 19:00 HKT)', category: '工作', priority: 'high', done: false },
+      { id: 't6', title: '核对 Octopus 结算单：香江茶酒會館 (2026-11-26)', category: '工作', priority: 'medium', done: false },
+      { id: 't1', title: '核查 Google 两步验证手机号添加安全提醒', category: '邮件跟进', priority: 'high', done: false },
+      { id: 't4', title: '完成今日西班牙语 30 分钟核心练习', category: '西语学习', priority: 'high', done: false }
+    ];
+
+    const DEFAULT_SPANISH = {
+      level: 'A2 基础',
+      dailyTarget: 30,
+      todayMinutes: 10,
+      streak: 5,
+      milestone: '2027年3月完成日常对话流利沟通',
+      weeklyMinutes: [25, 30, 20, 35, 30, 15, 10],
+      checklist: [
+        { id: 's1', title: '核心词汇与高频动词变位 (10 分钟)', mins: 10, done: true },
+        { id: 's2', title: '语法句型与西语闪卡跟读 (10 分钟)', mins: 10, done: false },
+        { id: 's3', title: '西语播客/对话听力训练 (10 分钟)', mins: 10, done: false }
+      ]
+    };
+
+    const FLASHCARDS = [
+      { tag: '日常交流', es: '¿Cómo estás hoy?', pron: '[KO-mo es-TAS oy]', zh: '你今天怎么样？', ex: '¡Hola! ¿Cómo estás hoy? — Muy bien, gracias.' },
+      { tag: '工作/日程', es: 'Tengo una reunión mañana.', pron: '[TEN-go U-na re-u-NYON ma-NYA-na]', zh: '我明天有一个会议。', ex: 'No puedo salir tarde, tengo una reunión mañana.' },
+      { tag: '请求帮助', es: '¿Podrías repetirlo más despacio?', pron: '[po-DRI-as re-pe-TIR-lo mas des-PA-syo]', zh: '你能说慢一点再重复一遍吗？', ex: 'Disculpa, ¿podrías repetirlo más despacio?' },
+      { tag: '点餐/消费', es: 'La cuenta, por favor.', pron: '[la KWEN-ta por fa-VOR]', zh: '请结账。', ex: 'Camarero, la cuenta, por favor.' },
+      { tag: '表达计划', es: 'Quiero aprender español.', pron: '[KYE-ro a-pren-DER es-pa-NYOL]', zh: '我想学习西班牙语。', ex: 'Practico cada día porque quiero aprender español.' },
+      { tag: '时间表达', es: 'Nos vemos a las siete.', pron: '[nos VE-mos a las SYE-te]', zh: '我们七点见。', ex: 'Perfecto, nos vemos a las siete en la cafetería.' }
+    ];
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return {
+        emails: JSON.parse(JSON.stringify(DEFAULT_EMAILS)),
+        todos: JSON.parse(JSON.stringify(DEFAULT_TODOS)),
+        spanish: JSON.parse(JSON.stringify(DEFAULT_SPANISH)),
+        activeTab: 'overview',
+        emailFilter: 'all',
+        emailAccount: 'all',
+        emailSearch: '',
+        todoFilter: 'all',
+        cardIndex: 0
+      };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    let state = loadState();
+    let timerSeconds = 15 * 60;
+    let timerInterval = null;
+    let chartInstance = null;
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2400);
+    }
+
+    function renderKPIs() {
+      const pendingEmails = state.emails.filter(e => !e.done).length;
+      document.getElementById('kpi-email-pending').textContent = pendingEmails;
+      document.getElementById('kpi-email-total').textContent = `/ ${state.emails.length} 封收件箱`;
+
+      const doneTodos = state.todos.filter(t => t.done).length;
+      const totalTodos = state.todos.length;
+      const todoPct = totalTodos > 0 ? Math.round((doneTodos / totalTodos) * 100) : 0;
+      document.getElementById('kpi-todo-done').textContent = doneTodos;
+      document.getElementById('kpi-todo-total').textContent = `/ ${totalTodos} 项已完成`;
+      document.getElementById('kpi-todo-bar').style.width = `${todoPct}%`;
+
+      const sp = state.spanish;
+      const spPct = Math.min(100, Math.round((sp.todayMinutes / Math.max(1, sp.dailyTarget)) * 100));
+      document.getElementById('kpi-spanish-mins').textContent = sp.todayMinutes;
+      document.getElementById('kpi-spanish-target').textContent = `/ ${sp.dailyTarget} 分钟`;
+      document.getElementById('kpi-spanish-streak').textContent = `连续 ${sp.streak} 天`;
+      document.getElementById('kpi-spanish-bar').style.width = `${spPct}%`;
+      document.getElementById('spanish-goal-subtitle').textContent = `目标：${sp.level} · 每日 ${sp.dailyTarget} 分钟 · ${sp.milestone}`;
+    }
+
+    function renderEmails() {
+      const list = document.getElementById('email-list');
+      const query = state.emailSearch.trim().toLowerCase();
+      const filtered = state.emails.filter(item => {
+        const matchCat = state.emailFilter === 'all' || item.category === state.emailFilter;
+        const matchAcc = !state.emailAccount || state.emailAccount === 'all' || item.account === state.emailAccount;
+        const matchSearch = !query || item.sender.toLowerCase().includes(query) || item.subject.toLowerCase().includes(query) || item.snippet.toLowerCase().includes(query);
+        return matchCat && matchAcc && matchSearch;
+      });
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-400">没有符合条件的邮件</div>`;
+        return;
+      }
+
+      const catMap = {
+        security: { label: '安全', cls: 'bg-rose-50 text-rose-700' },
+        action: { label: '待办', cls: 'bg-indigo-50 text-indigo-700' },
+        billing: { label: '账单', cls: 'bg-emerald-50 text-emerald-700' },
+        promo: { label: '推广', cls: 'bg-slate-100 text-slate-600' }
+      };
+
+      list.innerHTML = filtered.map(item => {
+        const badge = catMap[item.category] || catMap.promo;
+        return `
+          <div class="rounded-xl border ${item.done ? 'border-slate-100 bg-slate-50/60 opacity-70' : 'border-slate-200/80 bg-white'} p-3 transition-all">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${badge.cls}">${badge.label}</span>
+                  <span class="text-xs font-semibold text-slate-900 truncate">${item.sender}</span>
+                  <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500">${item.account}</span>
+                  ${item.unread && !item.done ? '<span class="h-1.5 w-1.5 rounded-full bg-indigo-600"></span>' : ''}
+                </div>
+                <p class="mt-1 text-xs font-medium text-slate-800 ${item.done ? 'line-through' : ''}">${item.subject}</p>
+                <p class="mt-1 text-[11px] leading-relaxed text-slate-500">${item.snippet}</p>
+              </div>
+            </div>
+            <div class="mt-2.5 flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+              <span class="text-[10px] text-slate-400">${item.date}</span>
+              <div class="flex items-center gap-1.5">
+                <button data-email-todo="${item.id}" type="button" class="rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700">转为代办</button>
+                <button data-email-toggle="${item.id}" type="button" class="rounded-lg ${item.done ? 'bg-slate-200 text-slate-700' : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100'} px-2 py-1 text-[11px] font-medium">${item.done ? '恢复' : '已处理'}</button>
+                <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-0.5 rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50">
+                  打开
+                  <i data-lucide="external-link" class="h-3 w-3"></i>
+                </a>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function renderTodos() {
+      const list = document.getElementById('todo-list');
+      const filtered = state.todos.filter(t => {
+        if (state.todoFilter === 'open') return !t.done;
+        if (state.todoFilter === 'done') return t.done;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-400">暂无代办事项</div>`;
+        return;
+      }
+
+      const prioMap = {
+        high: { label: '高', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
+        medium: { label: '中', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+        low: { label: '低', cls: 'bg-slate-100 text-slate-600 border-slate-200' }
+      };
+
+      list.innerHTML = filtered.map(t => {
+        const p = prioMap[t.priority] || prioMap.medium;
+        return `
+          <div class="group flex items-start justify-between gap-2.5 rounded-xl border ${t.done ? 'border-slate-100 bg-slate-50/70' : 'border-slate-200/80 bg-white'} p-3 transition-all">
+            <label class="flex items-start gap-2.5 cursor-pointer flex-1 min-w-0">
+              <input type="checkbox" data-todo-toggle="${t.id}" ${t.done ? 'checked' : ''} class="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-medium ${t.done ? 'line-through text-slate-400' : 'text-slate-800'}">${t.title}</p>
+                <div class="mt-1.5 flex items-center gap-1.5 flex-wrap">
+                  <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">${t.category}</span>
+                  <span class="rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${p.cls}">${p.label}优先级</span>
+                </div>
+              </div>
+            </label>
+            <button data-todo-del="${t.id}" type="button" title="删除" class="rounded-lg p-1 text-slate-300 hover:bg-rose-50 hover:text-rose-600">
+              <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function renderSpanishChecklist() {
+      const box = document.getElementById('spanish-checklist');
+      box.innerHTML = state.spanish.checklist.map(item => `
+        <label class="flex items-center justify-between rounded-xl border ${item.done ? 'border-amber-200/70 bg-amber-50/50' : 'border-slate-200/80 bg-white'} px-3 py-2 cursor-pointer">
+          <div class="flex items-center gap-2.5">
+            <input type="checkbox" data-sp-toggle="${item.id}" ${item.done ? 'checked' : ''} class="h-4 w-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500 cursor-pointer" />
+            <span class="text-xs font-medium ${item.done ? 'line-through text-slate-400' : 'text-slate-800'}">${item.title}</span>
+          </div>
+          <span class="text-[10px] font-semibold text-amber-700">+${item.mins}m</span>
+        </label>
+      `).join('');
+    }
+
+    function renderFlashcard() {
+      const card = FLASHCARDS[state.cardIndex];
+      document.getElementById('card-tag').textContent = card.tag;
+      document.getElementById('card-es').textContent = card.es;
+      document.getElementById('card-pron').textContent = card.pron;
+      document.getElementById('card-zh').textContent = card.zh;
+      document.getElementById('card-ex').textContent = `例句：${card.ex}`;
+      document.getElementById('card-counter').textContent = `${state.cardIndex + 1}/${FLASHCARDS.length}`;
+      document.getElementById('flashcard-inner').classList.remove('flipped');
+    }
+
+    function renderChart() {
+      const ctx = document.getElementById('spanish-chart').getContext('2d');
+      const data = [...state.spanish.weeklyMinutes];
+      data[6] = state.spanish.todayMinutes;
+      if (chartInstance) {
+        chartInstance.data.datasets[0].data = data;
+        chartInstance.update();
+        return;
+      }
+      chartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['周五', '周六', '周日', '周一', '周二', '周三', '今天'],
+          datasets: [{
+            label: '学习分钟',
+            data,
+            backgroundColor: ['#fed7aa', '#fed7aa', '#fed7aa', '#fed7aa', '#fed7aa', '#fed7aa', '#d97706'],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: { color: '#f1f5f9' },
+              ticks: { font: { size: 10 }, color: '#64748b' }
+            },
+            x: {
+              grid: { display: false },
+              ticks: { font: { size: 10 }, color: '#64748b' }
+            }
+          }
+        }
+      });
+    }
+
+    function applyTabLayout() {
+      const tabs = document.querySelectorAll('.nav-tab');
+      tabs.forEach(btn => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.classList.toggle('tab-active', active);
+        btn.classList.toggle('text-slate-600', !active);
+      });
+
+      const panels = {
+        emails: document.getElementById('panel-emails'),
+        todos: document.getElementById('panel-todos'),
+        spanish: document.getElementById('panel-spanish')
+      };
+
+      Object.entries(panels).forEach(([key, el]) => {
+        if (state.activeTab === 'overview') {
+          el.classList.remove('hidden', 'lg:col-span-12');
+          el.classList.add('lg:col-span-4');
+        } else if (state.activeTab === key) {
+          el.classList.remove('hidden', 'lg:col-span-4');
+          el.classList.add('lg:col-span-12');
+        } else {
+          el.classList.add('hidden');
+        }
+      });
+    }
+
+    function updateTimerUI() {
+      const m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+      const s = String(timerSeconds % 60).padStart(2, '0');
+      document.getElementById('timer-display').textContent = `${m}:${s}`;
+    }
+
+    function renderAll() {
+      renderKPIs();
+      document.getElementById('email-account-filter').value = state.emailAccount || 'all';
+      renderEmails();
+      renderTodos();
+      renderSpanishChecklist();
+      renderFlashcard();
+      renderChart();
+      applyTabLayout();
+      updateTimerUI();
+      lucide.createIcons();
+    }
+
+    // Event Listeners
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeTab = btn.dataset.tab;
+        saveState();
+        applyTabLayout();
+      });
+    });
+
+    document.getElementById('email-account-filter').addEventListener('change', (e) => {
+      state.emailAccount = e.target.value;
+      saveState();
+      renderEmails();
+    });
+
+    document.getElementById('email-search').addEventListener('input', (e) => {
+      state.emailSearch = e.target.value;
+      renderEmails();
+    });
+
+    document.getElementById('email-filters').addEventListener('click', (e) => {
+      const btn = e.target.closest('.email-filter-btn');
+      if (!btn) return;
+      state.emailFilter = btn.dataset.filter;
+      document.querySelectorAll('.email-filter-btn').forEach(b => {
+        const isSel = b === btn;
+        b.classList.toggle('bg-slate-900', isSel);
+        b.classList.toggle('text-white', isSel);
+        b.classList.toggle('bg-slate-100', !isSel);
+        b.classList.toggle('text-slate-600', !isSel);
+      });
+      renderEmails();
+    });
+
+    document.getElementById('email-list').addEventListener('click', (e) => {
+      const toggleBtn = e.target.closest('[data-email-toggle]');
+      if (toggleBtn) {
+        const id = toggleBtn.dataset.emailToggle;
+        const email = state.emails.find(x => x.id === id);
+        if (email) {
+          email.done = !email.done;
+          saveState();
+          renderKPIs();
+          renderEmails();
+          showToast(email.done ? '邮件已标记为处理完成' : '邮件已恢复为待处理');
+        }
+        return;
+      }
+      const todoBtn = e.target.closest('[data-email-todo]');
+      if (todoBtn) {
+        const id = todoBtn.dataset.emailTodo;
+        const email = state.emails.find(x => x.id === id);
+        if (email) {
+          state.todos.unshift({
+            id: 't_' + Date.now(),
+            title: `跟进邮件：${email.sender} - ${email.subject}`,
+            category: '邮件跟进',
+            priority: email.category === 'security' ? 'high' : 'medium',
+            done: false
+          });
+          saveState();
+          renderKPIs();
+          renderTodos();
+          showToast('已将该邮件添加到代办清单');
+        }
+      }
+    });
+
+    document.getElementById('todo-status-filters').addEventListener('click', (e) => {
+      const btn = e.target.closest('.todo-status-btn');
+      if (!btn) return;
+      state.todoFilter = btn.dataset.status;
+      document.querySelectorAll('.todo-status-btn').forEach(b => {
+        const isSel = b === btn;
+        b.classList.toggle('bg-slate-900', isSel);
+        b.classList.toggle('text-white', isSel);
+        b.classList.toggle('bg-slate-100', !isSel);
+        b.classList.toggle('text-slate-600', !isSel);
+      });
+      renderTodos();
+    });
+
+    document.getElementById('todo-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('todo-title');
+      const title = input.value.trim();
+      if (!title) return;
+      state.todos.unshift({
+        id: 't_' + Date.now(),
+        title,
+        category: document.getElementById('todo-category').value,
+        priority: document.getElementById('todo-priority').value,
+        done: false
+      });
+      input.value = '';
+      saveState();
+      renderKPIs();
+      renderTodos();
+      showToast('已添加新代办事项');
+    });
+
+    document.getElementById('todo-list').addEventListener('change', (e) => {
+      const cb = e.target.closest('[data-todo-toggle]');
+      if (!cb) return;
+      const todo = state.todos.find(x => x.id === cb.dataset.todoToggle);
+      if (todo) {
+        todo.done = cb.checked;
+        saveState();
+        renderKPIs();
+        renderTodos();
+      }
+    });
+
+    document.getElementById('todo-list').addEventListener('click', (e) => {
+      const del = e.target.closest('[data-todo-del]');
+      if (!del) return;
+      state.todos = state.todos.filter(x => x.id !== del.dataset.todoDel);
+      saveState();
+      renderKPIs();
+      renderTodos();
+      showToast('已删除代办事项');
+    });
+
+    document.getElementById('spanish-checklist').addEventListener('change', (e) => {
+      const cb = e.target.closest('[data-sp-toggle]');
+      if (!cb) return;
+      const item = state.spanish.checklist.find(x => x.id === cb.dataset.spToggle);
+      if (item) {
+        item.done = cb.checked;
+        state.spanish.todayMinutes = Math.max(0, state.spanish.todayMinutes + (item.done ? item.mins : -item.mins));
+        saveState();
+        renderKPIs();
+        renderSpanishChecklist();
+        renderChart();
+        showToast(item.done ? `已完成模块，+${item.mins} 分钟` : `已取消模块记录`);
+      }
+    });
+
+    document.getElementById('timer-toggle').addEventListener('click', () => {
+      const btn = document.getElementById('timer-toggle');
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        btn.innerHTML = `<i data-lucide="play" class="h-3.5 w-3.5"></i><span>继续</span>`;
+        lucide.createIcons();
+      } else {
+        btn.innerHTML = `<i data-lucide="pause" class="h-3.5 w-3.5"></i><span>暂停</span>`;
+        lucide.createIcons();
+        timerInterval = setInterval(() => {
+          if (timerSeconds > 0) {
+            timerSeconds--;
+            updateTimerUI();
+          } else {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            state.spanish.todayMinutes += 15;
+            saveState();
+            renderKPIs();
+            renderChart();
+            timerSeconds = 15 * 60;
+            updateTimerUI();
+            btn.innerHTML = `<i data-lucide="play" class="h-3.5 w-3.5"></i><span>开始</span>`;
+            lucide.createIcons();
+            showToast('15 分钟西班牙语专注完成！');
+          }
+        }, 1000);
+      }
+    });
+
+    document.getElementById('timer-reset').addEventListener('click', () => {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerSeconds = 15 * 60;
+      updateTimerUI();
+      document.getElementById('timer-toggle').innerHTML = `<i data-lucide="play" class="h-3.5 w-3.5"></i><span>开始</span>`;
+      lucide.createIcons();
+    });
+
+    document.getElementById('timer-log-quick').addEventListener('click', () => {
+      state.spanish.todayMinutes += 10;
+      saveState();
+      renderKPIs();
+      renderChart();
+      showToast('已记录 10 分钟西班牙语学习');
+    });
+
+    document.getElementById('flashcard-container').addEventListener('click', () => {
+      document.getElementById('flashcard-inner').classList.toggle('flipped');
+    });
+
+    document.getElementById('card-prev').addEventListener('click', () => {
+      state.cardIndex = (state.cardIndex - 1 + FLASHCARDS.length) % FLASHCARDS.length;
+      renderFlashcard();
+    });
+
+    document.getElementById('card-next').addEventListener('click', () => {
+      state.cardIndex = (state.cardIndex + 1) % FLASHCARDS.length;
+      renderFlashcard();
+    });
+
+    document.getElementById('card-speak').addEventListener('click', () => {
+      const card = FLASHCARDS[state.cardIndex];
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(card.es);
+        utter.lang = 'es-ES';
+        utter.rate = 0.9;
+        window.speechSynthesis.speak(utter);
+      } else {
+        showToast('当前浏览器不支持语音朗读');
+      }
+    });
+
+    // Goal Modal
+    const goalModal = document.getElementById('goal-modal');
+    document.getElementById('open-goal-modal').addEventListener('click', () => {
+      document.getElementById('input-goal-level').value = state.spanish.level;
+      document.getElementById('input-goal-minutes').value = state.spanish.dailyTarget;
+      document.getElementById('input-goal-milestone').value = state.spanish.milestone;
+      goalModal.classList.remove('hidden');
+      goalModal.classList.add('flex');
+    });
+
+    function closeGoalModal() {
+      goalModal.classList.add('hidden');
+      goalModal.classList.remove('flex');
+    }
+
+    document.getElementById('close-goal-modal').addEventListener('click', closeGoalModal);
+    document.getElementById('cancel-goal-modal').addEventListener('click', closeGoalModal);
+
+    document.getElementById('goal-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.spanish.level = document.getElementById('input-goal-level').value;
+      state.spanish.dailyTarget = Math.max(5, parseInt(document.getElementById('input-goal-minutes').value, 10) || 30);
+      state.spanish.milestone = document.getElementById('input-goal-milestone').value.trim() || '持续每日练习';
+      saveState();
+      renderKPIs();
+      closeGoalModal();
+      showToast('西班牙语学习目标已更新');
+    });
+
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      try {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'personal_workbench_backup.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('已导出工作台备份 JSON');
+      } catch (err) {
+        showToast('导出失败');
+      }
+    });
+
+    document.getElementById('btn-reset-demo').addEventListener('click', () => {
+      state = {
+        emails: JSON.parse(JSON.stringify(DEFAULT_EMAILS)),
+        todos: JSON.parse(JSON.stringify(DEFAULT_TODOS)),
+        spanish: JSON.parse(JSON.stringify(DEFAULT_SPANISH)),
+        activeTab: 'overview',
+        emailFilter: 'all',
+        emailAccount: 'all',
+        emailSearch: '',
+        todoFilter: 'all',
+        cardIndex: 0
+      };
+      saveState();
+      renderAll();
+      showToast('已恢复初始工作台数据');
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
